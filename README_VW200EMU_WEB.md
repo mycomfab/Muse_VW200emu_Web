@@ -23,7 +23,9 @@ IBM の ROM/BIOS やプログラム本体は含んでいません。
 ## 動作確認済みプログラム
 
 - チップルージュ α5（VWROUGE.PSA）
+https://www.asahi-net.or.jp/~qx5k-iskw/chipcard/index.html
 - EAT MAN Ver 2.20（VWEAT220.PSA）
+https://www.asahi-net.or.jp/~qx5k-iskw/chipcard/index.html
 
 プログラムファイルは同梱していません。権利のあるものだけを実行してください。
 
