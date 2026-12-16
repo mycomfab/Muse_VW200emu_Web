@@ -1,0 +1,33 @@
+VW-200 Pseudo Emulator (Web) — third-party notices
+=======================================================
+
+What this package contains
+--------------------------
+- An original, from-scratch emulator: S1C88 CPU core (cpu.js,
+  optable.js), VW-200 machine emulation with a high-level (HLE)
+  reimplementation of the system API behaviour (machine.js),
+  a .psa (Motorola S-record) loader, and the web front-end
+  (index.html, main.js). MIT License; see LICENSE.
+
+- fontrom.js: a SUBSTITUTE font ROM image. The glyphs were rendered
+  from Noto Sans CJK and packed into the VW-200 font ROM layout.
+  Noto Sans CJK is licensed under the SIL Open Font License 1.1
+  (https://openfontlicense.org/). The font is not sold by itself;
+  this notice is the required attribution. The glyphs are NOT IBM's
+  original font ROM data, and their shapes differ from the real
+  VW-200 font.
+
+What this package does NOT contain
+----------------------------------
+- No IBM ROM, BIOS, font ROM, or other firmware data from the
+  ChipCard VW-200. The system API is reimplemented from observed
+  behaviour/documentation, not copied from IBM code.
+- No user programs (.psa files). Programs are loaded by the user
+  from their own files; each program remains the copyright of
+  its own author.
+
+Trademarks
+----------
+"IBM", "ChipCard" and "VW-200" are trademarks of their respective
+owners. They are used here only to identify the emulated hardware.
+This project is not affiliated with or endorsed by IBM.

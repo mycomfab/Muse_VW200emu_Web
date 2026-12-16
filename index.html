@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VW-200 Pseudo Emulator (Web)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #101114; color: #e8e6df;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+    display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    padding: 14px 8px 26px;
+  }
+  h1 { font-size: 18px; margin: 2px 0; letter-spacing: .03em; }
+  .sub { font-size: 12px; color: #a5a294; margin-bottom: 12px; text-align: center; }
+  /* body: near-black chic, grey round keys — same taste as the Tab5 build.
+     Original interpretation; no trade dress, logos or artwork copied. */
+  .device {
+    background: rgb(26,26,30); border: 1px solid #3a3a40; border-radius: 22px;
+    padding: 16px 14px 14px; box-shadow: 0 12px 34px rgba(0,0,0,.6);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    width: min(460px, 96vw);
+  }
+  .bezel { background: #000; border-radius: 10px; padding: 10px; position: relative; line-height: 0; }
+  canvas#lcd {
+    width: min(300px, 78vw); height: auto; aspect-ratio: 200 / 320;
+    image-rendering: pixelated; background: #fff; border-radius: 3px;
+  }
+  #overlay {
+    position: absolute; inset: 10px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; text-align: center;
+    background: rgba(10,10,12,.82); color: #f0ead8; font-size: 13.5px; line-height: 1.7;
+    border-radius: 3px; padding: 14px;
+  }
+  #overlay button, .ctl button {
+    font: inherit; font-size: 13px; color: #111; background: rgb(168,168,174);
+    border: none; border-radius: 999px; padding: 8px 18px; cursor: pointer; font-weight: 700;
+  }
+  #progname { font-size: 12px; color: #9d9fb0; min-height: 15px; letter-spacing: .06em; }
+  .strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; width: 100%; }
+  .keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; width: 100%;
+          user-select: none; -webkit-user-select: none; touch-action: none; position: relative; }
+  .keys button, .strip button {
+    font: inherit; font-weight: 700; color: #111; border: none; cursor: pointer;
+    aspect-ratio: 1; border-radius: 50%; font-size: clamp(12px, 3.6vw, 17px);
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .strip button { aspect-ratio: auto; border-radius: 999px; padding: 6px 0;
+                  font-size: clamp(9px, 2.6vw, 11.5px); background: rgb(168,168,174); }
+  .dark  { background: rgb(104,104,110); }
+  .light { background: rgb(168,168,174); }
+  .okkey { background: rgb(36,84,168); color: #fff !important; }
+  .keys button.active, .strip button.active { background: #fff !important; color: #111 !important; }
+  .disc {
+    position: absolute; border-radius: 50%; background: rgb(64,64,70);
+    pointer-events: none; z-index: 0;
+  }
+  .keys button { position: relative; z-index: 1; }
+  .tri { width: 0; height: 0; border-left: .42em solid transparent;
+         border-right: .42em solid transparent; border-bottom: .72em solid #111; }
+  .tri.d { transform: rotate(180deg); } .tri.l { transform: rotate(-90deg); }
+  .tri.r { transform: rotate(90deg); }
+  .ctl { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+  .help { max-width: 560px; font-size: 12.5px; line-height: 1.85; color: #c9c7bb;
+          margin-top: 16px; background: #1a1b1f; border: 1px solid #2e2f36;
+          border-radius: 10px; padding: 12px 16px; }
+  .help h2 { font-size: 13px; margin: 0 0 4px; color: #eceadf; }
+  kbd { background: #2c2d33; border: 1px solid #45464e; border-bottom-width: 2px;
+        border-radius: 4px; padding: 0 5px; font-size: 11.5px; font-family: inherit; }
+  .foot { font-size: 11px; color: #83806f; margin-top: 14px; text-align: center; line-height: 1.7; }
+  body.dragover .device { outline: 2px dashed rgb(36,84,168); outline-offset: 4px; }
+</style>
+</head>
+<body>
+  <h1>VW-200 Pseudo Emulator</h1>
+  <div class="sub">IBM ChipCard VW-200 用プログラム (.psa) をブラウザで実行する「もどき」エミュレータ</div>
+
+  <div class="device">
+    <div class="bezel">
+      <canvas id="lcd" width="200" height="320"></canvas>
+      <div id="overlay">
+        <div id="overlay-msg">.psa ファイルを選ぶか、<br>この画面にドラッグ＆ドロップしてください</div>
+        <button id="btn-open">.psa を開く</button>
+      </div>
+    </div>
+    <div id="progname"></div>
+    <div class="strip" id="strip"></div>
+    <div class="keys" id="keys"></div>
+  </div>
+
+  <div class="ctl">
+    <button id="btn-reboot">再起動</button>
+    <button id="btn-sound">サウンド: ON</button>
+    <button id="btn-wipe">このプログラムのセーブを初期化</button>
+  </div>
+  <input type="file" id="file" accept=".psa,.PSA" hidden>
+
+  <div class="help">
+    <h2>使い方</h2>
+    手元の .psa ファイル（Motorola S-record 形式）を選ぶと実行します。プログラムは同梱していません。
+    セーブデータ（SRAM）はプログラムごとにこのブラウザへ自動保存されます。
+    キーボードでも操作できます：<kbd>↑↓←→</kbd> 方向、<kbd>Enter</kbd> OK、<kbd>Esc</kbd>/<kbd>C</kbd> C/CE、
+    数字・<kbd>%</kbd>・<kbd>.</kbd>・演算子はそのまま。EXIT キーでプログラムを終了して選択画面に戻ります。
+  </div>
+
+  <div class="foot">
+    S1C88 CPU コア＋システム API の HLE 再実装による Pseudo（もどき）エミュレータ。IBM ROM/BIOS・プログラムは含みません<br>
+    フォントは Noto Sans CJK 由来の代替フォントROM（SIL OFL 1.1、NOTICE 参照）
+  </div>
+
+  <script src="optable.js"></script>
+  <script src="cpu.js"></script>
+  <script src="machine.js"></script>
+  <script src="fontrom.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
